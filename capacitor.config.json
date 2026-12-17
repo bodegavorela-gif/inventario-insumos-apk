@@ -1,0 +1,6 @@
+{
+  "appId": "com.ilazul.inventarioinsumos",
+  "appName": "Inventario Insumos",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

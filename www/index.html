@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Inventario Bodega de Insumos</title>
+<style>
+:root{--bg:#f5f1eb;--card:#fff;--ink:#1a1a1a;--mut:#6f6760;--line:#e8d5c4;--acc:#7d4747;--ok:#2f7d4f;--warn:#b7791f;--bad:#b23b3b;--soft:#f7d6de}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+header h1{margin:0;font-size:16px;font-weight:600}
+header .stats{display:flex;gap:14px;margin-top:4px;font-size:12px;color:#d9cfc6}
+header .stats b{color:#fff;font-size:14px}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:58px;z-index:4}
+nav button{flex:1;border:0;background:none;padding:11px 4px;font-size:13px;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+main{padding:12px 12px 90px}
+.sec{display:none}.sec.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;background:var(--ink);color:#fff}
+.btn.sec2{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.btn.acc{background:var(--acc)}.btn.bad{background:var(--bad)}.btn.full{width:100%}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center}
+input,select{font:inherit;padding:11px 12px;border:1px solid #cfc3b8;border-radius:10px;background:#fff;width:100%;color:var(--ink)}
+label.l{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+#camBox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:1/1;display:none}
+#camBox video{width:100%;height:100%;object-fit:cover}
+#camBox .frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+#camBox .tools{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+#camBox .tools button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:13px}
+.muted{color:var(--mut);font-size:12px}
+.last{font-size:13px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #f0e6dc}
+.item:last-child{border-bottom:0}
+.item .r{font-weight:700}
+.item .q{font-weight:700;white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:var(--bg);border:1px solid var(--line);margin-right:4px}
+.tag.multi{background:#fde8e8;border-color:#f0b4b4;color:var(--bad);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 4px;border-bottom:1px solid #f0e6dc;text-align:left;vertical-align:top}
+th{font-size:11px;color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
+td.n,th.n{text-align:right;white-space:nowrap}
+.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}.zero{color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:12.5px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.sheet h2{margin:0 0 2px;font-size:22px}
+.alert{background:#fde8e8;border:2px solid var(--bad);color:#7a1f1f;border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:600;animation:pulse 1s ease-in-out 2}
+.alert.w{background:#fff6e0;border-color:var(--warn);color:#6b4a0c}
+@keyframes pulse{50%{transform:scale(1.02)}}
+.lots{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.lot{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;text-align:left;font:inherit;color:var(--ink)}
+.lot.on{border-color:var(--acc);background:#fbf3f3;box-shadow:0 0 0 2px var(--soft)}
+.lot .t{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+.lot .s{font-size:12px;color:var(--mut);margin-top:2px}
+.qty{font-size:26px;font-weight:700;text-align:center;padding:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:24px;font-size:14px;z-index:40;display:none;max-width:90%;text-align:center}
+.empty{text-align:center;color:var(--mut);padding:24px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Inventario · Bodega de Insumos</h1>
+  <div class="stats"><span>Registros <b id="sRollos">0</b></span><span>Cantidad <b id="sCant">0</b></span><span>Refs <b id="sRefs">0</b>/<span id="sRefsT">0</span></span></div>
+</header>
+<nav>
+  <button data-t="scan" class="on">Escanear</button>
+  <button data-t="rollos">Registros</button>
+  <button data-t="resumen">Resumen</button>
+  <button data-t="ajustes">Ajustes</button>
+</nav>
+<main>
+<!-- ESCANEAR -->
+<section id="t-scan" class="sec on">
+  <div class="card" id="respCard">
+    <label class="l" style="margin-top:0">Responsable del conteo</label>
+    <input id="resp" placeholder="Nombre de quien cuenta">
+  </div>
+  <div id="camBox"><video id="video" playsinline muted></video><div class="frame"></div>
+    <div class="tools"><button id="btnTorch" style="display:none">Linterna</button><button id="btnStop">Detener</button></div></div>
+  <button class="btn acc full" id="btnCam" style="margin:6px 0 12px;padding:16px">Abrir cámara y escanear</button>
+  <div class="card">
+    <label class="l" style="margin-top:0">O escribe la referencia</label>
+    <div class="row"><input id="manual" list="refList" autocapitalize="characters" placeholder="Ej. I1-1"><button class="btn" id="btnManual">OK</button></div>
+    <datalist id="refList"></datalist>
+  </div>
+  <div class="card"><div class="muted" style="margin-bottom:4px">Últimos registros</div><div id="lastList" class="last"></div></div>
+</section>
+
+<!-- ROLLOS -->
+<section id="t-rollos" class="sec">
+  <input id="qRollos" placeholder="Buscar referencia" style="margin-bottom:10px">
+  <div class="card" id="rollosList"></div>
+</section>
+
+<!-- RESUMEN -->
+<section id="t-resumen" class="sec">
+  <input id="qRes" placeholder="Buscar referencia o descripción">
+  <div class="chips" id="resFilters">
+    <button class="chip on" data-f="contadas">Contadas</button>
+    <button class="chip" data-f="dif">Con diferencia</button>
+    <button class="chip" data-f="pend">Sin contar</button>
+    <button class="chip" data-f="todas">Todas</button>
+  </div>
+  <div class="card" style="padding:6px 8px;overflow:auto"><table><thead><tr><th>Referencia</th><th class="n">Reg.</th><th class="n">Contado</th><th class="n">Sistema</th><th class="n">Dif.</th></tr></thead><tbody id="resBody"></tbody></table></div>
+  <button class="btn full" id="btnExport2" style="margin-top:6px">Exportar Excel</button>
+</section>
+
+<!-- AJUSTES -->
+<section id="t-ajustes" class="sec">
+  <div class="card">
+    <b>Exportar para Saya</b>
+    <p class="muted">Genera el archivo de carga de conteo físico (hoja conteos_fisicos; la hoja lotes va vacía) y abre el menú para compartirlo. Las referencias del sistema que no se contaron salen en 0.</p>
+    <label class="l">Número de inventario físico</label>
+    <input id="numInv" inputmode="numeric" placeholder="Ej. 21">
+    <label class="l">Fecha de elaboración</label>
+    <input id="fechaInv" type="date">
+    <button class="btn full" id="btnExport" style="margin-top:10px">Exportar Excel para Saya</button>
+    <button class="btn sec2 full" id="btnExportDet" style="margin-top:8px">Exportar detalle por registro (control)</button>
+  </div>
+  <div class="card">
+    <b>Datos de inventario</b>
+    <p class="muted" id="dataInfo"></p>
+    <p class="muted">Para actualizar, selecciona el inventario de la bodega de insumos exportado de Saya (inventario_insumos.xls).</p>
+    <input type="file" id="fileIn" accept=".xls,.xlsx,.html,.htm">
+    <button class="btn sec2 full" id="btnResetData" style="margin-top:8px">Volver a los datos incluidos en la app</button>
+  </div>
+  <div class="card">
+    <b>Conteo</b>
+    <p class="muted" id="conteoInfo"></p>
+    <button class="btn bad full" id="btnClear">Borrar conteo y empezar uno nuevo</button>
+  </div>
+</section>
+</main>
+
+<!-- Modal rollo -->
+<div class="ov" id="ovRollo"><div class="sheet">
+  <div class="muted" id="mCat"></div>
+  <h2 id="mRef"></h2>
+  <div id="mDesc" style="font-weight:600"></div>
+  <div id="mAlert"></div>
+  <div id="mLotsWrap"><label class="l">Lote</label><div class="lots" id="mLots"></div></div>
+  <div id="mOtroWrap" style="display:none"><label class="l">Escribe el lote</label><input id="mOtro" autocapitalize="characters" placeholder="Ej. TL2300"></div>
+  <label class="l">Cantidad contada</label>
+  <input id="mQty" class="qty" inputmode="decimal" placeholder="0">
+  <div class="row" style="margin-top:12px"><button class="btn sec2" id="mCancel" style="flex:1">Cancelar</button><button class="btn acc" id="mSave" style="flex:2">Guardar</button></div>
+</div></div>
+
+<!-- Modal confirm / editar -->
+<div class="ov" id="ovMsg"><div class="sheet">
+  <h2 id="gTitle" style="font-size:18px"></h2>
+  <div id="gBody" style="margin:8px 0 12px"></div>
+  <div class="row"><button class="btn sec2" id="gNo" style="flex:1">Cancelar</button><button class="btn" id="gYes" style="flex:1">Aceptar</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="lib/jsQR.js"></script>
+<script src="lib/zxing.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const LS_DATA='invInsumos.data', LS_CONT='invInsumos.conteo';
+let zx=null, frameN=0, DATA, CONT, current=null, scanning=false, stream=null, detector=null, lastCode='', lastCodeAt=0;
+
+/* ---------- storage ---------- */
+function load(){
+  try{DATA=JSON.parse(localStorage.getItem(LS_DATA))}catch(e){}
+  if(!DATA||!DATA.refs) DATA=window.DATA_INICIAL;
+  try{CONT=JSON.parse(localStorage.getItem(LS_CONT))}catch(e){}
+  if(!CONT||!Array.isArray(CONT.rollos)) CONT={rollos:[],resp:'',inicio:new Date().toISOString(),seq:0};
+}
+function saveCont(){try{localStorage.setItem(LS_CONT,JSON.stringify(CONT))}catch(e){toast('No se pudo guardar en el celular')}}
+function saveData(){try{localStorage.setItem(LS_DATA,JSON.stringify(DATA))}catch(e){toast('No se pudieron guardar los datos')}}
+
+/* ---------- utils ---------- */
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('es-CO',{maximumFractionDigits:2});
+const num=s=>{s=String(s||'').trim().replace(/\s/g,'');if(s.includes(',')&&s.includes('.')){s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')}else s=s.replace(',','.');const v=parseFloat(s);return isFinite(v)?v:NaN};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s||'').trim().toUpperCase();
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||2200)}
+let actx;function beep(f=880,d=.12){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.value=.15;o.start();o.stop(actx.currentTime+d)}catch(e){}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function findRef(code){
+  let c=norm(code); if(DATA.refs[c]) return c;
+  c=c.replace(/\s+/g,''); if(DATA.refs[c]) return c;
+  const k=Object.keys(DATA.refs).find(r=>r.replace(/\s+/g,'')===c); return k||null;
+}
+function counted(ref,lote){let n=0,q=0;for(const r of CONT.rollos)if(r.ref===ref&&(lote==null||r.lote===lote)){n++;q+=r.qty}return{n,q}}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));
+  if(b.dataset.t!=='scan')stopCam();
+  render();
+});
+
+/* ---------- render ---------- */
+function render(){
+  const tot=CONT.rollos.reduce((a,r)=>a+r.qty,0);
+  $('#sRollos').textContent=CONT.rollos.length;$('#sCant').textContent=fmt(tot);
+  $('#sRefs').textContent=new Set(CONT.rollos.map(r=>r.ref)).size;$('#sRefsT').textContent=refsStock().length;
+  $('#resp').value=CONT.resp||'';
+  if(!CONT.fechaInv){const d=new Date();CONT.fechaInv=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+  $('#numInv').value=CONT.numInv||'';$('#fechaInv').value=CONT.fechaInv;
+  // last
+  const last=CONT.rollos.slice(-5).reverse();
+  $('#lastList').innerHTML=last.length?last.map(rowRollo).join(''):'<div class="empty">Aún no hay registros</div>';
+  if($('#t-rollos').classList.contains('on'))renderRollos();
+  if($('#t-resumen').classList.contains('on'))renderRes();
+  const m=DATA.meta||{};
+  $('#dataInfo').innerHTML=`Datos de: <b>${esc(m.fecha||'')}</b> · ${esc(m.periodo||'')} · ${Object.keys(DATA.refs).length} referencias · ${refsStock().length} con existencia`;
+  $('#conteoInfo').textContent=`Iniciado ${new Date(CONT.inicio).toLocaleString('es-CO')} · ${CONT.rollos.length} registros`;
+}
+function rowRollo(r){
+  const v=DATA.refs[r.ref];
+  return `<div class="item" data-id="${r.id}"><div><span class="r">${esc(r.ref)}</span> ${r.noInv?'<span class="tag multi">NO EN INVENTARIO</span>':''}<div class="muted">#${r.n} · ${esc(v?[v.d,v.c,v.t].filter(Boolean).join(' · '):'')} · ${new Date(r.ts).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</div></div><div class="q">${fmt(r.qty)}</div></div>`;
+}
+function renderRollos(){
+  const q=norm($('#qRollos').value);
+  const list=CONT.rollos.slice().reverse().filter(r=>!q||r.ref.includes(q)||(r.lote||'').includes(q));
+  $('#rollosList').innerHTML=list.length?list.map(rowRollo).join(''):'<div class="empty">Sin registros</div>';
+}
+$('#qRollos').oninput=renderRollos;
+$('#rollosList').onclick=$('#lastList').onclick=e=>{const it=e.target.closest('.item');if(it)editRollo(+it.dataset.id)};
+
+let resF='contadas';
+document.querySelectorAll('#resFilters .chip').forEach(c=>c.onclick=()=>{resF=c.dataset.f;document.querySelectorAll('#resFilters .chip').forEach(x=>x.classList.toggle('on',x===c));renderRes()});
+$('#qRes').oninput=()=>renderRes();
+const refsStock=()=>Object.keys(DATA.refs).filter(k=>Math.abs(DATA.refs[k].q)>0.0001);
+function resumenRows(){
+  const map=new Map();
+  for(const ref of refsStock()){const v=DATA.refs[ref];map.set(ref,{ref,d:v.d,c:v.c,t:v.t,sis:v.q,n:0,q:0})}
+  for(const r of CONT.rollos){
+    if(!map.has(r.ref)){const v=DATA.refs[r.ref];map.set(r.ref,{ref:r.ref,d:v?v.d:'',c:v?v.c:'',t:v?v.t:'',sis:v?v.q:0,n:0,q:0,noInv:!v})}
+    const o=map.get(r.ref);o.n++;o.q+=r.qty;
+  }
+  return [...map.values()].map(o=>(o.dif=o.q-o.sis,o)).sort((a,b)=>a.ref.localeCompare(b.ref,'es',{numeric:true}));
+}
+function renderRes(){
+  const q=norm($('#qRes').value);
+  let rows=resumenRows().filter(o=>!q||o.ref.includes(q)||norm(o.d).includes(q));
+  if(resF==='contadas')rows=rows.filter(o=>o.n>0);
+  else if(resF==='dif')rows=rows.filter(o=>o.n>0&&Math.abs(o.dif)>0.005);
+  else if(resF==='pend')rows=rows.filter(o=>o.n===0);
+  $('#resBody').innerHTML=rows.length?rows.slice(0,800).map(o=>{const c=Math.abs(o.dif)<.005?'zero':o.dif>0?'pos':'neg';
+    return `<tr><td><b>${esc(o.ref)}</b>${o.noInv?' <span class="tag multi">NO EN INV.</span>':''}<div class="muted">${esc([o.d,o.c,o.t].filter(Boolean).join(' · '))}</div></td><td class="n">${o.n}</td><td class="n">${fmt(o.q)}</td><td class="n">${fmt(o.sis)}</td><td class="n ${c}">${o.dif>0?'+':''}${fmt(o.dif)}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Nada para mostrar</td></tr>';
+}
+
+/* ---------- datalist ---------- */
+function fillList(){$('#refList').innerHTML=Object.entries(DATA.refs).map(([k,v])=>`<option value="${esc(k)}">${esc([v.d,v.c,v.t].filter(Boolean).join(' · '))}</option>`).join('')}
+
+/* ---------- registro ---------- */
+function openRollo(code){
+  const ref=findRef(code);
+  current={code:norm(code),ref,editId:null};
+  $('#mQty').value='';$('#mOtroWrap').style.display='none';$('#mLotsWrap').style.display='none';$('#mLots').innerHTML='';
+  if(!ref){
+    $('#mCat').textContent='Código leído';$('#mRef').textContent=norm(code);$('#mDesc').textContent='';
+    $('#mAlert').innerHTML='<div class="alert w">⚠ Este código NO está en el inventario de insumos. Si lo guardas, se incluye en el Excel con costo 0 para que lo revises.</div>';
+    beep(300,.35);vib([200,100,200]);
+  }else{
+    const v=DATA.refs[ref],c=counted(ref);
+    $('#mCat').textContent=v.cat;$('#mRef').textContent=ref;$('#mDesc').textContent=[v.d,v.c,v.t].filter(Boolean).join(' · ');
+    $('#mAlert').innerHTML=`<div class="muted" style="margin-top:6px">Sistema: <b>${fmt(v.q)}</b> · Ya contado: <b>${fmt(c.q)}</b> en ${c.n} registro(s)</div>`;
+    beep(1000,.08);vib(60);
+  }
+  $('#ovRollo').classList.add('on');
+  setTimeout(()=>$('#mQty').focus(),250);
+}
+$('#mCancel').onclick=()=>closeRollo();
+function closeRollo(){$('#ovRollo').classList.remove('on');current=null;lastCode='';if(stream)scanning=true}
+$('#mSave').onclick=()=>{
+  if(!current)return;
+  const qty=num($('#mQty').value);
+  if(!(qty>0)){toast('Escribe la cantidad');$('#mQty').focus();return}
+  if(current.editId!=null){const r=CONT.rollos.find(x=>x.id===current.editId);r.qty=qty}
+  else{CONT.seq=(CONT.seq||0)+1;CONT.rollos.push({id:Date.now(),n:CONT.seq,ref:current.ref||current.code,lote:'',qty,ts:new Date().toISOString(),noInv:!current.ref})}
+  saveCont();toast(`✓ ${current.ref||current.code} · ${fmt(qty)}`);beep(1300,.07);
+  closeRollo();render();
+};
+$('#mQty').onkeydown=e=>{if(e.key==='Enter')$('#mSave').click()};
+function editRollo(id){
+  const r=CONT.rollos.find(x=>x.id===id);if(!r)return;
+  const v=DATA.refs[r.ref];
+  current={code:r.ref,ref:v?r.ref:null,editId:id};
+  $('#mCat').textContent='Editar registro #'+r.n;$('#mRef').textContent=r.ref;$('#mDesc').textContent=v?[v.d,v.c,v.t].filter(Boolean).join(' · '):'';
+  $('#mAlert').innerHTML=`<button class="btn bad full" id="mDel" style="margin:8px 0">Eliminar este registro</button>`;
+  $('#mOtroWrap').style.display='none';$('#mLotsWrap').style.display='none';
+  $('#mQty').value=String(r.qty).replace('.',',');
+  $('#mDel').onclick=()=>ask('Eliminar registro',`¿Eliminar el registro #${r.n} (${esc(r.ref)} · ${fmt(r.qty)})?`,()=>{CONT.rollos=CONT.rollos.filter(x=>x.id!==id);saveCont();closeRollo();render();toast('Registro eliminado')});
+  stopScanLoopOnly();$('#ovRollo').classList.add('on');
+}
+function ask(t,b,yes){$('#gTitle').textContent=t;$('#gBody').innerHTML=b;$('#ovMsg').classList.add('on');
+  $('#gYes').onclick=()=>{$('#ovMsg').classList.remove('on');yes()};$('#gNo').onclick=()=>$('#ovMsg').classList.remove('on')}
+
+/* ---------- manual ---------- */
+$('#btnManual').onclick=()=>{const v=$('#manual').value;if(!v.trim())return;$('#manual').value='';openRollo(v)};
+$('#manual').onkeydown=e=>{if(e.key==='Enter')$('#btnManual').click()};
+$('#resp').onchange=()=>{CONT.resp=$('#resp').value.trim();saveCont()};
+
+/* ---------- cámara ---------- */
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+async function startCam(){
+  if(!CONT.resp){toast('Primero escribe el nombre del responsable');$('#resp').focus();return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}},audio:false});
+  }catch(e){toast('No se pudo abrir la cámara: '+(e.message||e.name),4000);return}
+  const vd=$('#video');vd.srcObject=stream;await vd.play().catch(()=>{});
+  $('#camBox').style.display='block';$('#btnCam').style.display='none';
+  try{if('BarcodeDetector'in window){const f=await BarcodeDetector.getSupportedFormats();if(f.length)detector=new BarcodeDetector({formats:f})}}catch(e){detector=null}
+  try{if(window.ZXing&&!zx){const Z=ZXing,F=Z.BarcodeFormat,h=new Map();
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[F.QR_CODE,F.DATA_MATRIX,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.ITF,F.PDF_417,F.AZTEC,F.CODABAR]);
+    h.set(Z.DecodeHintType.TRY_HARDER,true);zx=new Z.MultiFormatReader();zx.setHints(h)}}catch(e){zx=null}
+  const tr=stream.getVideoTracks()[0];try{const cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.torch){$('#btnTorch').style.display='';let on=false;$('#btnTorch').onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]})}}}catch(e){}
+  scanning=true;loop();
+}
+function stopScanLoopOnly(){scanning=false}
+function stopCam(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#camBox').style.display='none';$('#btnCam').style.display=''}
+async function loop(){
+  if(!stream)return;
+  if(scanning&&!current){
+    const vd=$('#video');
+    if(vd.readyState>=2){
+      let code=null;
+      try{
+        frameN++;
+        if(detector){try{const r=await detector.detect(vd);if(r.length)code=r[0].rawValue}catch(e){}}
+        if(!code&&(!detector||frameN%2===0)){
+          const w=vd.videoWidth,h=vd.videoHeight,s=Math.min(1,1000/Math.max(w,h));cv.width=w*s|0;cv.height=h*s|0;cx.drawImage(vd,0,0,cv.width,cv.height);
+          if(zx){try{const r=zx.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))));if(r)code=r.getText()}catch(e){}finally{try{zx.reset()}catch(e){}}}
+          if(!code){const im=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(im.data,im.width,im.height,{inversionAttempts:'attemptBoth'});if(r)code=r.data}
+        }
+      }catch(e){}
+      if(code&&code.trim()){const now=Date.now();if(!(code===lastCode&&now-lastCodeAt<1500)){lastCode=code;lastCodeAt=now;scanning=false;openRollo(code)}}
+    }
+  }
+  setTimeout(loop,120);
+}
+$('#btnCam').onclick=startCam;$('#btnStop').onclick=stopCam;
+
+/* ---------- actualizar datos ---------- */
+async function readSheet(file){
+  const buf=await file.arrayBuffer();const head=new Uint8Array(buf.slice(0,64));
+  const txt=String.fromCharCode(...head).trim();
+  let wb;
+  if(txt.startsWith('<')){wb=XLSX.read(new TextDecoder('windows-1252').decode(buf),{type:'string',raw:true})}
+  else wb=XLSX.read(buf,{type:'array'});
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+}
+function locate(rows,need){
+  for(let i=0;i<Math.min(rows.length,40);i++){const h=rows[i].map(x=>norm(x));if(need.every(n=>h.includes(n))){const m={};h.forEach((x,j)=>{if(!(x in m))m[x]=j});return{i,m}}}
+  return null;
+}
+$('#fileIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;let rows,t;
+  try{rows=await readSheet(f);t=locate(rows,['REFERENCIA','CANT. FISICA'])}catch(err){toast('Error leyendo archivo: '+err.message,4000);return}
+  if(!t){toast('No reconocí el archivo. Debe ser el inventario de la bodega exportado de Saya',5000);e.target.value='';return}
+  const M=t.m,g=(r,c)=>String(r[M[c]]??'').trim(),refs={};
+  for(const r of rows.slice(t.i+1)){const ref=norm(r[M['REFERENCIA']]);if(!ref||ref.startsWith('TOTALES'))continue;
+    refs[ref]={d:g(r,'DESCRIPCIÓN')||g(r,'DESCRIPCION'),c:g(r,'COLOR'),t:g(r,'TALLA'),cat:g(r,'CATEGORIA'),b:g(r,'COD.BARRAS'),q:num(r[M['CANT. FISICA']])||0,k:num(r[M['COSTO PROM']])||0}}
+  const n=Object.keys(refs).length;if(!n){toast('El inventario no trae referencias',4000);return}
+  const fechaTxt=(rows.slice(0,t.i).flat().find(x=>/Fecha\s*:/.test(x))||'').match(/\d{4}-\d{2}-\d{2}/),f1=rows[t.i+1]||[];
+  DATA={meta:{fecha:fechaTxt?fechaTxt[0]:new Date().toISOString().slice(0,10),periodo:String(f1[M['PERIODO']]||''),bodega:norm(f1[M['COD_BODEGA']])||'IN'},refs};
+  saveData();fillList();render();e.target.value='';
+  toast(`Datos actualizados: ${n} referencias`,3500);
+};
+$('#btnResetData').onclick=()=>ask('Datos incluidos','¿Volver a los datos que trae la app?',()=>{localStorage.removeItem(LS_DATA);DATA=window.DATA_INICIAL;fillList();render();toast('Listo')});
+$('#btnClear').onclick=()=>ask('Nuevo conteo',`Se borrarán <b>${CONT.rollos.length} registros</b>. Exporta antes si no lo has hecho. ¿Continuar?`,()=>{CONT={rollos:[],resp:CONT.resp,inicio:new Date().toISOString(),seq:0};saveCont();render();toast('Conteo nuevo')});
+
+/* ---------- exportar (formato provisional) ---------- */
+function buildSaya(){
+  const num=parseInt(CONT.numInv,10), fecha=CONT.fechaInv, bod=(DATA.meta&&DATA.meta.bodega)||'IN';
+  const cnt=new Map();for(const r of CONT.rollos)cnt.set(r.ref,(cnt.get(r.ref)||0)+r.qty);
+  const r2=x=>Math.round(x*100)/100;
+  const enc=[['INVENTARIO FISICO ENCABEZADO','','','','','','','','','DETALLE'],
+    ['numeroInventarioFisico','codigoAlternoBodega','fechaElaboracionInventarioFisico','tipoInventarioFisico','corteInventarioFisico','metodoInventarioFisico','nombreInventarioFisico','observacionInventarioFisico','conteoInventarioFisico','referenciaProducto','conteo1InventarioFisico','conteo2InventarioFisico','conteo3InventarioFisico','conteo4InventarioFisico','conteo5InventarioFisico','costoInventarioFisico'],
+    ['Numero','Codigo Bodega','Fecha Elaboracion (YYYY-MM-DD)','Tipo Inventario\n(COMPLETO)','Corte Inventario Fisico \n(2: Dia actual, 1: Periodo Completo)','Metodo Inventario Fisico\n(2:Completas, 1: Solo Planilla)','Descripcion','Observacion','Conteo ','Referencia / EAN','Conteo 1','Conteo 2','Conteo 3','Conteo 4','Conteo 5','Costo']];
+  const lot=[['INVENTARIO DE REFERENCIAS COMPUESTAS'],
+    ['numeroInventarioFisico','referenciaProducto','numeroProductoLote','numeroProductoSerie','numeroProductoRollo','cantidadInventarioFisicoDetalleCompuesto','costoInventarioFisicoDetalleCompuesto'],
+    ['Numero Inventario Fisico','Referencia Producto','Numero Lote','Numero Serie','Numero de Rollo','Conteo','Costo']];
+  const refs=[...new Set([...refsStock(),...cnt.keys()])].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  for(const ref of refs){const v=DATA.refs[ref];enc.push([num,bod,fecha,'COMPLETO',2,2,null,null,1,ref,r2(cnt.get(ref)||0),0,0,0,0,v?v.k||0:0])}
+  const ws1=XLSX.utils.aoa_to_sheet(enc),ws2=XLSX.utils.aoa_to_sheet(lot);
+  ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:8}},{s:{r:0,c:9},e:{r:0,c:15}}];ws2['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];
+  ws1['!cols']=[14,10,14,12,12,12,12,12,8,16,10,8,8,8,8,12].map(w=>({wch:w}));ws2['!cols']=[12,16,12,10,10,12,12].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws1,'conteos_fisicos');XLSX.utils.book_append_sheet(wb,ws2,'lotes');
+  return wb;
+}
+function buildWB(){
+  const wb=XLSX.utils.book_new();
+  const ro=CONT.rollos.map(r=>{const v=DATA.refs[r.ref]||{};
+    return{'N° REGISTRO':r.n,'REFERENCIA':r.ref,'DESCRIPCION':v.d||'','COLOR':v.c||'','TALLA':v.t||'','CANTIDAD':r.qty,'FECHA':new Date(r.ts).toLocaleDateString('es-CO'),'HORA':new Date(r.ts).toLocaleTimeString('es-CO'),'RESPONSABLE':CONT.resp||'','OBSERVACION':r.noInv?'NO ESTA EN INVENTARIO':''}});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ro),'Registros');
+  const rs=resumenRows().map(o=>({'REFERENCIA':o.ref,'DESCRIPCION':o.d,'COLOR':o.c,'TALLA':o.t,'REGISTROS':o.n,'CANT. CONTADA':Math.round(o.q*100)/100,'CANT. SISTEMA':o.sis,'DIFERENCIA':Math.round(o.dif*100)/100}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rs),'Resumen');
+  return wb;
+}
+function exportar(){
+  if(!CONT.rollos.length){toast('No hay registros para exportar');return}
+  if(!(parseInt(CONT.numInv,10)>0)){document.querySelector('nav button[data-t=ajustes]').click();toast('Escribe el número de inventario físico',3500);$('#numInv').focus();return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(CONT.fechaInv||'')){toast('Escoge la fecha de elaboración');return}
+  const noInv=CONT.rollos.filter(r=>!DATA.refs[r.ref]);
+  const pend=resumenRows().filter(o=>o.n===0).length;
+  let msg=`Inventario N° <b>${esc(CONT.numInv)}</b> · ${esc(CONT.fechaInv)}<br>${CONT.rollos.length} registros · ${new Set(CONT.rollos.map(r=>r.ref)).size} referencias contadas.`;
+  if(pend)msg+=`<br><br>⚠ <b>${pend} referencias del sistema no se contaron</b> y saldrán en 0.`;
+  if(noInv.length)msg+=`<br><br>⚠ ${noInv.length} registro(s) de códigos que no están en el inventario (salen con costo 0): ${esc([...new Set(noInv.map(r=>r.ref))].join(', '))}.`;
+  ask('Exportar para Saya',msg,()=>guardar(buildSaya(),`CONTEO_FISICO_INSUMOS_${CONT.numInv}_${CONT.fechaInv}.xlsx`));
+}
+function exportarDet(){
+  if(!CONT.rollos.length){toast('No hay registros para exportar');return}
+  guardar(buildWB(),`Detalle_Insumos_${new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')}.xlsx`);
+}
+async function guardar(wb,name){
+  const P=window.Capacitor&&window.Capacitor.Plugins;
+  if(P&&P.Filesystem&&P.Share){
+    try{
+      const b64=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+      const w=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+      try{await P.Filesystem.writeFile({path:name,data:b64,directory:'DOCUMENTS'})}catch(e){}
+      await P.Share.share({title:name,text:`Inventario bodega de corte · ${CONT.resp||''}`,files:[w.uri],dialogTitle:'Enviar inventario'});
+      return;
+    }catch(e){if(!/cancel/i.test(e.message||''))toast('Error al compartir: '+e.message,4000);return}
+  }
+  XLSX.writeFile(wb,name);
+}
+$('#btnExport').onclick=exportar;$('#btnExport2').onclick=exportar;$('#btnExportDet').onclick=exportarDet;
+$('#numInv').onchange=()=>{CONT.numInv=$('#numInv').value.trim();saveCont()};
+$('#fechaInv').onchange=()=>{CONT.fechaInv=$('#fechaInv').value;saveCont()};
+
+/* ---------- back button Android ---------- */
+try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener('backButton',()=>{if($('#ovMsg').classList.contains('on'))$('#ovMsg').classList.remove('on');else if($('#ovRollo').classList.contains('on'))closeRollo();else if(stream)stopCam()})}catch(e){}
+
+load();fillList();render();
+</script>
+</body>
+</html>
